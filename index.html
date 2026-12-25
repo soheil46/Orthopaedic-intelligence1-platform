@@ -1,0 +1,180 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#10243a">
+  <meta name="description" content="Painful Arthroplasty Navigator - Clinical decision support">
+  <title>Painful Arthroplasty Navigator | PAN</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark">PAN</div>
+      <div>
+        <h1>Painful Arthroplasty Navigator</h1>
+        <p>Orthopaedic Intelligence Platform</p>
+      </div>
+    </div>
+    <div class="header-credit">
+      AI-assisted design by Dr. Soheil Mehdipoor
+    </div>
+  </header>
+
+  <main class="container">
+
+    <section class="intro-panel">
+      <div>
+        <span class="eyebrow">CLINICAL DECISION SUPPORT</span>
+        <h2>Evaluation of the Painful Arthroplasty</h2>
+        <p>
+          A structured clinical assessment and diagnostic support
+          system for painful joint replacement.
+        </p>
+      </div>
+      <div class="privacy-note">
+        <strong>Privacy notice</strong>
+        <span>
+          Session-based assessment. Patient data is not automatically
+          stored or transmitted.
+        </span>
+      </div>
+    </section>
+
+    <section class="module-section">
+      <h2>1. Select Joint Module</h2>
+      <p class="section-hint">
+        Select the arthroplasty type to start the assessment.
+      </p>
+
+      <div class="joint-grid">
+        <button class="joint-card" data-joint="TKA" type="button">
+          <span class="joint-code">TKA</span>
+          <strong>Total Knee Arthroplasty</strong>
+          <small>Knee replacement</small>
+        </button>
+
+        <button class="joint-card" data-joint="THA" type="button">
+          <span class="joint-code">THA</span>
+          <strong>Total Hip Arthroplasty</strong>
+          <small>Hip replacement</small>
+        </button>
+
+        <button class="joint-card" data-joint="TSA" type="button">
+          <span class="joint-code">TSA</span>
+          <strong>Total Shoulder Arthroplasty</strong>
+          <small>Anatomic shoulder replacement</small>
+        </button>
+
+        <button class="joint-card" data-joint="RSA" type="button">
+          <span class="joint-code">RSA</span>
+          <strong>Reverse Shoulder Arthroplasty</strong>
+          <small>Reverse shoulder replacement</small>
+        </button>
+      </div>
+    </section>
+
+    <section id="assessmentPanel" class="assessment-panel hidden">
+      <div class="panel-heading">
+        <div>
+          <span class="eyebrow">CURRENT ASSESSMENT</span>
+          <h2 id="selectedJointTitle">Joint Assessment</h2>
+        </div>
+        <button id="resetBtn" class="button secondary" type="button">
+          New Assessment
+        </button>
+      </div>
+
+      <form id="panForm" autocomplete="off">
+
+        <section class="form-section">
+          <h3>2. Patient & Implant Profile</h3>
+
+          <div class="form-grid">
+            <label>
+              Age
+              <input id="patientAge" type="number" min="1" max="120"
+                placeholder="Age in years">
+            </label>
+
+            <label>
+              Sex
+              <select id="patientSex">
+                <option value="">Not specified</option>
+                <option value="Female">Female</option>
+                <option value="Male">Male</option>
+              </select>
+            </label>
+
+            <label>
+              Index arthroplasty date
+              <input id="surgeryDate" type="date">
+            </label>
+
+            <label>
+              Number of previous revisions
+              <input id="revisionCount" type="number" min="0"
+                max="20" placeholder="0">
+            </label>
+
+            <label>
+              Implant manufacturer / model
+              <input id="implantModel" type="text"
+                placeholder="If known">
+            </label>
+
+            <label>
+              Fixation
+              <select id="fixation">
+                <option value="">Unknown</option>
+                <option value="Cemented">Cemented</option>
+                <option value="Cementless">Cementless</option>
+                <option value="Hybrid">Hybrid</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section class="form-section">
+          <h3>3. Pain Assessment</h3>
+
+          <div class="form-grid">
+            <label>
+              Pain onset
+              <select id="painOnset">
+                <option value="">Select</option>
+                <option value="Since index surgery">Since index surgery</option>
+                <option value="After a pain-free interval">After a pain-free interval</option>
+                <option value="Recent acute onset">Recent acute onset</option>
+                <option value="Gradual progressive">Gradual progressive</option>
+              </select>
+            </label>
+
+            <label>
+              Pain duration
+              <input id="painDuration" type="text"
+                placeholder="e.g. 3 months">
+            </label>
+
+            <label>
+              Pain severity (0–10)
+              <input id="painScore" type="number" min="0" max="10"
+                placeholder="0–10">
+            </label>
+
+            <label>
+              Pain location
+              <input id="painLocation" type="text"
+                placeholder="Describe location">
+            </label>
+          </div>
+
+          <label class="full-field">
+            Pain characteristics and triggers
+            <textarea id="painPattern" rows="3"
+              placeholder="Start-up pain, rest pain, night pain, stairs, giving way..."></textarea>
+          </label>
+        </section>
