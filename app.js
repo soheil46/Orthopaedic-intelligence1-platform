@@ -1109,3 +1109,426 @@ document.addEventListener("DOMContentLoaded", panInitialize);
     panQuickVoiceInit();
   }
 })();
+
+// ======================================================
+// PAN JOINT-SPECIFIC EXAMINATION & IMAGING MODULE
+// TKA / THA / TSA / RSA
+// AI-assisted design by Dr. Soheil Mehdipoor
+// ======================================================
+
+(function () {
+  "use strict";
+
+  const PAN_JOINT_MODULES = {
+
+    TKA: {
+      exam: [
+        "Wound condition",
+        "Effusion",
+        "Local warmth / erythema",
+        "Range of motion",
+        "Flexion contracture",
+        "Varus / valgus stability in extension",
+        "Varus / valgus stability in flexion",
+        "Anteroposterior stability",
+        "Patellar tracking",
+        "Patellar mobility",
+        "Extensor mechanism integrity",
+        "Joint line tenderness",
+        "Pes anserine / MCL / LCL tenderness",
+        "Quadriceps strength",
+        "Neurovascular status",
+        "Hip and lumbar spine screening"
+      ],
+      imaging: [
+        "Weight-bearing AP knee radiograph",
+        "Lateral knee radiograph",
+        "Patellar skyline / Merchant view",
+        "Long-leg alignment radiograph",
+        "Stress radiographs",
+        "CT rotational profile",
+        "CT for bone loss / component position",
+        "Ultrasound for soft tissue assessment",
+        "SPECT/CT when indicated",
+        "Other imaging"
+      ]
+    },
+
+    THA: {
+      exam: [
+        "Wound condition",
+        "Local warmth / erythema",
+        "Swelling / palpable mass",
+        "Gait assessment",
+        "Trendelenburg sign",
+        "Abductor strength",
+        "Hip range of motion",
+        "Painful internal / external rotation",
+        "Pain with resisted hip flexion",
+        "Iliopsoas provocation",
+        "Greater trochanter tenderness",
+        "Leg length assessment",
+        "Instability / apprehension",
+        "Neurovascular status",
+        "Lumbar spine screening"
+      ],
+      imaging: [
+        "AP pelvis radiograph",
+        "AP hip radiograph",
+        "Lateral hip radiograph",
+        "Comparison with previous radiographs",
+        "Full-length lower limb radiograph",
+        "CT for component position / version",
+        "CT for osteolysis / bone loss",
+        "Ultrasound for abductor / soft tissue",
+        "Metal artifact reduction MRI",
+        "Other imaging"
+      ]
+    },
+
+    TSA: {
+      exam: [
+        "Wound condition",
+        "Local warmth / erythema",
+        "Swelling / effusion",
+        "Active forward elevation",
+        "Passive forward elevation",
+        "External rotation",
+        "Internal rotation",
+        "Rotator cuff strength",
+        "Subscapularis function",
+        "Belly-press / lift-off test",
+        "Instability assessment",
+        "Deltoid function",
+        "Axillary nerve sensation",
+        "Neurovascular status",
+        "Cervical spine screening"
+      ],
+      imaging: [
+        "AP shoulder radiograph",
+        "Grashey view",
+        "Scapular Y view",
+        "Axillary lateral view",
+        "Comparison with previous radiographs",
+        "CT for glenoid component / bone stock",
+        "CT for component position",
+        "Ultrasound for rotator cuff",
+        "Metal artifact reduction MRI",
+        "Other imaging"
+      ]
+    },
+
+    RSA: {
+      exam: [
+        "Wound condition",
+        "Local warmth / erythema",
+        "Swelling / effusion",
+        "Active forward elevation",
+        "Passive forward elevation",
+        "Deltoid strength",
+        "Deltoid contraction in all heads",
+        "Axillary nerve sensation",
+        "External rotation strength",
+        "Internal rotation function",
+        "Instability assessment",
+        "Acromial tenderness",
+        "Scapular spine tenderness",
+        "Scapular motion",
+        "Neurovascular status",
+        "Cervical spine screening"
+      ],
+      imaging: [
+        "AP shoulder radiograph",
+        "Grashey view",
+        "Scapular Y view",
+        "Axillary lateral view",
+        "Comparison with previous radiographs",
+        "CT for baseplate fixation",
+        "CT for glenoid bone loss",
+        "CT for acromial / scapular spine fracture",
+        "Ultrasound when indicated",
+        "Other imaging"
+      ]
+    }
+  };
+
+  const statusLabels = {
+    not_assessed: "Not assessed",
+    normal: "Normal",
+    abnormal: "Abnormal"
+  };
+
+  function createField(item, type, index) {
+    const key = type + "_" + index;
+    const safeId = key.replace(/[^a-zA-Z0-9_]/g, "");
+
+    return `
+      <div class="pan-structured-field">
+        <label for="pan_status_${safeId}">
+          ${item}
+        </label>
+
+        <select
+          id="pan_status_${safeId}"
+          class="pan-structured-status"
+          data-pan-type="${type}"
+          data-pan-key="${safeId}"
+          data-pan-label="${item}"
+        >
+          <option value="not_assessed">Not assessed</option>
+          <option value="normal">Normal</option>
+          <option value="abnormal">Abnormal</option>
+        </select>
+
+        <input
+          type="text"
+          id="pan_detail_${safeId}"
+          class="pan-structured-detail"
+          placeholder="Describe abnormal finding (optional)"
+        />
+      </div>
+    `;
+  }
+
+  function renderJointModule(joint) {
+    const form = document.getElementById("panForm");
+    if (!form || !PAN_JOINT_MODULES[joint]) return;
+
+    let container = document.getElementById("panJointDataSection");
+
+    if (!container) {
+      container = document.createElement("section");
+      container.id = "panJointDataSection";
+      container.className = "pan-joint-data-section";
+      form.appendChild(container);
+    }
+
+    const module = PAN_JOINT_MODULES[joint];
+
+    container.innerHTML = `
+      <div class="pan-module-header">
+        <h3>${joint} Structured Assessment</h3>
+        <p>
+          Select the status of each finding.
+          Not assessed must not be interpreted as normal.
+        </p>
+      </div>
+
+      <div class="pan-module-group">
+        <h4>Joint-specific Physical Examination</h4>
+        ${module.exam.map((item, index) =>
+          createField(item, "exam", index)
+        ).join("")}
+      </div>
+
+      <div class="pan-module-group">
+        <h4>Imaging Assessment</h4>
+        ${module.imaging.map((item, index) =>
+          createField(item, "imaging", index)
+        ).join("")}
+      </div>
+
+      <p class="pan-module-note">
+        AI-assisted design by Dr. Soheil Mehdipoor
+      </p>
+    `;
+
+    container.dataset.joint = joint;
+  }
+
+  function collectStructuredData() {
+    const result = {
+      exam: [],
+      imaging: []
+    };
+
+    document.querySelectorAll(
+      ".pan-structured-status"
+    ).forEach(select => {
+
+      const type = select.dataset.panType;
+      const key = select.dataset.panKey;
+
+      const detail = document.getElementById(
+        "pan_detail_" + key
+      );
+
+      result[type].push({
+        finding: select.dataset.panLabel,
+        status: select.value,
+        statusLabel: statusLabels[select.value],
+        detail: detail ? detail.value.trim() : ""
+      });
+    });
+
+    return result;
+  }
+
+  function renderStructuredResults(data) {
+    const target = document.getElementById(
+      "diagnosticSummary"
+    );
+
+    if (!target || !data) return;
+
+    function buildGroup(title, items) {
+      if (!items || !items.length) return "";
+
+      const abnormal = items.filter(
+        item => item.status === "abnormal"
+      );
+
+      const normal = items.filter(
+        item => item.status === "normal"
+      );
+
+      const notAssessed = items.filter(
+        item => item.status === "not_assessed"
+      );
+
+      function renderItems(list) {
+        if (!list.length) {
+          return "<p>None recorded.</p>";
+        }
+
+        return "<ul>" + list.map(item => `
+          <li>
+            <strong>${panEscape(item.finding)}</strong>
+            ${item.detail
+              ? " - " + panEscape(item.detail)
+              : ""}
+          </li>
+        `).join("") + "</ul>";
+      }
+
+      return `
+        <div class="result-card neutral">
+          <h4>${title}</h4>
+
+          <p>
+            Abnormal: ${abnormal.length} |
+            Normal: ${normal.length} |
+            Not assessed: ${notAssessed.length}
+          </p>
+
+          <h5>Abnormal findings</h5>
+          ${renderItems(abnormal)}
+
+          <h5>Normal findings</h5>
+          ${renderItems(normal)}
+
+          <h5>Not assessed</h5>
+          ${renderItems(notAssessed)}
+        </div>
+      `;
+    }
+
+    target.insertAdjacentHTML(
+      "beforeend",
+      buildGroup("Structured Physical Examination", data.exam) +
+      buildGroup("Structured Imaging Assessment", data.imaging)
+    );
+  }
+
+  function appendStructuredReport(language) {
+    const report = document.getElementById("finalReport");
+    if (!report || !PAN_STATE.lastAnalysis) return;
+
+    const data = PAN_STATE.lastAnalysis.data.panStructured;
+
+    if (!data) return;
+
+    const fa = language === "fa";
+
+    function group(title, items) {
+      return `
+        <h3>${title}</h3>
+        <ul>
+          ${items.map(item => `
+            <li>
+              <strong>${panEscape(item.finding)}</strong>:
+              ${panEscape(item.statusLabel)}
+              ${item.detail
+                ? " - " + panEscape(item.detail)
+                : ""}
+            </li>
+          `).join("")}
+        </ul>
+      `;
+    }
+
+    const html = `
+      <div class="pan-report-structured">
+        ${group(
+          fa ? "معاینه اختصاصی مفصل" : "Joint-specific Examination",
+          data.exam
+        )}
+
+        ${group(
+          fa ? "ارزیابی تصویربرداری" : "Imaging Assessment",
+          data.imaging
+        )}
+      </div>
+    `;
+
+    report.insertAdjacentHTML("beforeend", html);
+  }
+
+  // Preserve the original application functions.
+  const originalSelectJoint = panSelectJoint;
+  const originalCollectData = panCollectData;
+  const originalAnalyze = panAnalyze;
+  const originalBuildReport = panBuildReport;
+  const originalClearForm = panClearForm;
+  const originalReset = panReset;
+
+  // Add joint-specific form rendering.
+  panSelectJoint = function (joint) {
+    originalSelectJoint(joint);
+    renderJointModule(joint);
+  };
+
+  // Add structured findings to collected data.
+  panCollectData = function () {
+    const data = originalCollectData();
+    data.panStructured = collectStructuredData();
+    return data;
+  };
+
+  // Add structured findings to analysis results.
+  panAnalyze = function () {
+    originalAnalyze();
+
+    if (PAN_STATE.lastAnalysis) {
+      renderStructuredResults(
+        PAN_STATE.lastAnalysis.data.panStructured
+      );
+    }
+  };
+
+  // Add structured findings to the final report.
+  panBuildReport = function (language) {
+    originalBuildReport(language);
+    appendStructuredReport(language);
+  };
+
+  // Clear structured fields together with the original form.
+  panClearForm = function () {
+    originalClearForm();
+
+    if (PAN_STATE.joint) {
+      renderJointModule(PAN_STATE.joint);
+    }
+  };
+
+  panReset = function () {
+    originalReset();
+
+    const container = document.getElementById(
+      "panJointDataSection"
+    );
+
+    if (container) container.remove();
+  };
+
+})();
