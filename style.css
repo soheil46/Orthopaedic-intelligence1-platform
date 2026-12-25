@@ -558,3 +558,114 @@ textarea:focus {
     color: #000 !important;
   }
 }
+
+/* =========================================
+   PAN QUICK OPTIONS AND VOICE INPUT
+   Add at the END of the existing style.css
+   ========================================= */
+
+.quick-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 9px 0 12px;
+}
+
+.quick-option {
+  border: 1px solid #cbd5e1;
+  background: #f1f5f9;
+  color: #243b53;
+  border-radius: 7px;
+  padding: 7px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.quick-option:hover {
+  background: #e2e8f0;
+  border-color: #64748b;
+}
+
+.quick-option.selected {
+  background: #dbeafe;
+  border-color: #2563eb;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.voice-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 5px 8px 5px 0;
+  padding: 9px 14px;
+  border: 1px solid #0f766e;
+  border-radius: 8px;
+  background: #ecfdf5;
+  color: #065f46;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.voice-btn:hover {
+  background: #d1fae5;
+}
+
+.voice-btn.recording {
+  background: #fee2e2;
+  color: #991b1b;
+  border-color: #dc2626;
+  animation: pan-recording-pulse 1.2s infinite;
+}
+
+.voice-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.voice-language {
+  display: inline-block;
+  max-width: 125px;
+  min-height: 36px;
+  margin: 5px 5px 5px 0;
+  padding: 6px 9px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  color: #243b53;
+  font-size: 12px;
+}
+
+.voice-status {
+  display: inline-block;
+  margin: 5px 0;
+  color: #475569;
+  font-size: 12px;
+}
+
+@keyframes pan-recording-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.65; }
+}
+
+@media (max-width: 600px) {
+  .quick-options {
+    gap: 6px;
+  }
+
+  .quick-option {
+    padding: 8px 9px;
+    font-size: 12px;
+  }
+
+  .voice-btn {
+    min-height: 40px;
+  }
+
+  .voice-language {
+    min-height: 40px;
+  }
+}
