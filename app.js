@@ -1532,3 +1532,477 @@ document.addEventListener("DOMContentLoaded", panInitialize);
   };
 
 })();
+
+/* =====================================================
+   PAN - DIAGNOSTIC EVIDENCE ENGINE v1
+   Additive module. Do not replace existing app.js.
+   AI-assisted design by Dr. Soheil Mehdipoor
+===================================================== */
+
+(function () {
+  "use strict";
+
+  const PAN_EVIDENCE_PROFILES = [
+    {
+      id: "PJI",
+      match: /infection|PJI|periprosthetic joint infection/i,
+      support: [
+        { fields: ["fever"], re: /yes|present|positive|fever/i, label: "Reported fever" },
+        { fields: ["drainage"], re: /yes|present|persistent|positive|drainage|sinus/i, label: "Wound drainage or sinus concern" },
+        { fields: ["culture"], re: /positive|growth|detected|isolated/i, label: "Positive microbiology result" },
+        { fields: ["infectionNotes", "clinicalComments"], re: /bacteremia|sinus tract|purulence|wound breakdown|previous PJI/i, label: "Infection-related clinical history" },
+        { fields: ["esr"], re: /^(?:[4-9]\d|[1-9]\d{2,})(?:\.\d+)?$/, label: "Elevated ESR value (screening clue)" },
+        { fields: ["crp"], re: /^(?:1[0-9]|[2-9]\d|[1-9]\d{2,})(?:\.\d+)?$/, label: "Elevated CRP value (screening clue)" }
+      ],
+      against: [],
+      missing: ["fever", "drainage", "esr", "crp", "culture"]
+    },
+    {
+      id: "LOOSENING",
+      match: /loosening/i,
+      support: [
+        { fields: ["painPattern", "physicalExam"], re: /start.?up pain|weight.?bearing pain|progressive pain/i, label: "Pain pattern potentially compatible with loosening" },
+        { fields: ["imaging", "additionalTests"], re: /progressive radiolucen|migration|subsidence|osteolysis|component loosening/i, label: "Imaging description suggestive of loosening" }
+      ],
+      against: [
+        { fields: ["imaging"], re: /no loosening|well.fixed|no migration|no progressive radiolucen/i, label: "Imaging reported as stable" }
+      ],
+      missing: ["imaging", "painPattern"]
+    },
+    {
+      id: "INSTABILITY",
+      match: /instability|dislocation|subluxation/i,
+      support: [
+        { fields: ["painPattern", "physicalExam"], re: /giving way|apprehension|recurrent dislocation|subluxation|instability|feels unstable/i, label: "Symptoms or examination suggesting instability" },
+        { fields: ["imaging"], re: /dislocation|subluxation|component malposition/i, label: "Imaging suggesting instability or malposition" }
+      ],
+      against: [
+        { fields: ["physicalExam"], re: /stable throughout|no instability|no apprehension/i, label: "Clinical stability documented" }
+      ],
+      missing: ["physicalExam", "painPattern"]
+    },
+    {
+      id: "MALPOSITION",
+      match: /malalignment|malposition|malrotation|version|component position/i,
+      support: [
+        { fields: ["imaging", "additionalTests"], re: /malalignment|malrotation|excessive rotation|component malposition|abnormal version/i, label: "Imaging or assessment suggesting component malposition" }
+      ],
+      against: [
+        { fields: ["imaging"], re: /acceptable alignment|acceptable position|normal rotation|well positioned/i, label: "Component position reported as acceptable" }
+      ],
+      missing: ["imaging"]
+    },
+    {
+      id: "STIFFNESS",
+      match: /stiffness|arthrofibrosis|limited range/i,
+      support: [
+        { fields: ["painPattern", "physicalExam"], re: /stiffness|limited ROM|restricted motion|flexion contracture|reduced range/i, label: "Restricted joint motion reported" }
+      ],
+      against: [
+        { fields: ["physicalExam"], re: /full ROM|full range|normal range of motion/i, label: "Full range of motion documented" }
+      ],
+      missing: ["physicalExam"]
+    },
+    {
+      id: "FRACTURE",
+      match: /fracture/i,
+      support: [
+        { fields: ["painOnset", "painPattern", "physicalExam"], re: /fall|trauma|sudden severe pain|inability to bear weight|focal bony tenderness/i, label: "Clinical features raising fracture concern" },
+        { fields: ["imaging"], re: /fracture|periprosthetic fracture|cortical break/i, label: "Fracture described on imaging" }
+      ],
+      against: [
+        { fields: ["imaging"], re: /no fracture|fracture excluded/i, label: "No fracture reported on imaging" }
+      ],
+      missing: ["imaging"]
+    },
+    {
+      id: "WEAR",
+      match: /wear|polyethylene|implant failure|component breakage/i,
+      support: [
+        { fields: ["imaging", "additionalTests"], re: /polyethylene wear|liner wear|eccentric head|component breakage|implant failure|osteolysis/i, label: "Imaging or test findings suggesting wear or implant failure" }
+      ],
+      against: [
+        { fields: ["imaging"], re: /no evidence of wear|no osteolysis|components intact/i, label: "No wear or implant failure reported" }
+      ],
+      missing: ["imaging"]
+    },
+    {
+      id: "SOFT_TISSUE",
+      match: /soft tissue|tendin|bursitis|iliopsoas|trochanter|impingement/i,
+      support: [
+        { fields: ["painLocation", "physicalExam"], re: /trochanter|iliopsoas|tendon|bursa|focal tenderness|resisted flexion|impingement/i, label: "Focal soft-tissue findings" },
+        { fields: ["imaging", "additionalTests"], re: /tendinopathy|tendon tear|bursitis|abductor tear|soft tissue impingement/i, label: "Soft-tissue abnormality described" }
+      ],
+      against: [
+        { fields: ["physicalExam"], re: /no focal tenderness|negative provocation|no tendon tenderness/i, label: "Relevant soft-tissue examination reported negative" }
+      ],
+      missing: ["physicalExam"]
+    },
+    {
+      id: "CUFF",
+      match: /rotator cuff|subscapularis|cuff failure/i,
+      support: [
+        { fields: ["physicalExam"], re: /weakness|positive belly.?press|positive lift.?off|drop arm|lag sign/i, label: "Examination suggesting cuff or subscapularis dysfunction" },
+        { fields: ["imaging"], re: /cuff tear|subscapularis tear|tendon rupture|retraction/i, label: "Imaging suggesting cuff failure" }
+      ],
+      against: [
+        { fields: ["physicalExam"], re: /intact cuff|normal cuff strength|negative belly.?press|negative lift.?off/i, label: "Cuff examination documented as reassuring" }
+      ],
+      missing: ["physicalExam", "imaging"]
+    },
+    {
+      id: "ABDUCTOR",
+      match: /abductor|gluteus medius|gluteus minimus|trendelenburg/i,
+      support: [
+        { fields: ["physicalExam"], re: /positive trendelenburg|abductor weakness|abductor insufficiency|gluteal weakness/i, label: "Examination suggesting abductor dysfunction" },
+        { fields: ["imaging"], re: /abductor tear|gluteus medius tear|gluteus minimus tear/i, label: "Imaging suggesting abductor pathology" }
+      ],
+      against: [
+        { fields: ["physicalExam"], re: /negative trendelenburg|normal abductor strength/i, label: "Abductor examination documented as reassuring" }
+      ],
+      missing: ["physicalExam"]
+    },
+    {
+      id: "NEUROPATHIC",
+      match: /neuropathic|nerve|radicular|CRPS|complex regional/i,
+      support: [
+        { fields: ["painPattern", "physicalExam", "clinicalComments"], re: /burning|electric shock|numbness|tingling|allodynia|radicular|sensory deficit|nerve palsy/i, label: "Neuropathic or neurological features" }
+      ],
+      against: [
+        { fields: ["physicalExam"], re: /normal sensation|intact neurological|no sensory deficit/i, label: "No neurological deficit documented" }
+      ],
+      missing: ["physicalExam"]
+    },
+    {
+      id: "PATELLOFEMORAL",
+      match: /patellofemoral|patellar tracking|patellar maltracking/i,
+      support: [
+        { fields: ["painPattern", "physicalExam"], re: /stairs|chair rise|anterior knee pain|patellar maltracking|patellar crepitus/i, label: "Symptoms or findings compatible with patellofemoral pathology" }
+      ],
+      against: [
+        { fields: ["physicalExam"], re: /normal patellar tracking|no patellar tenderness/i, label: "Patellofemoral examination documented as reassuring" }
+      ],
+      missing: ["physicalExam"]
+    },
+    {
+      id: "EXTENSOR",
+      match: /extensor mechanism|quadriceps rupture|patellar tendon/i,
+      support: [
+        { fields: ["physicalExam"], re: /extensor lag|unable to straight leg raise|quadriceps rupture|patellar tendon rupture/i, label: "Findings suggesting extensor mechanism dysfunction" },
+        { fields: ["imaging"], re: /patellar tendon rupture|quadriceps tendon rupture|extensor mechanism disruption/i, label: "Imaging suggesting extensor mechanism failure" }
+      ],
+      against: [
+        { fields: ["physicalExam"], re: /intact extensor mechanism|straight leg raise intact|no extensor lag/i, label: "Extensor mechanism documented as intact" }
+      ],
+      missing: ["physicalExam"]
+    }
+  ];
+
+  const PAN_EVIDENCE_FIELD_LABELS = {
+    painPattern: "Pain pattern",
+    painLocation: "Pain location",
+    painOnset: "Pain onset",
+    painDuration: "Pain duration",
+    physicalExam: "Clinical examination",
+    imaging: "Imaging",
+    additionalTests: "Additional investigations",
+    fever: "Fever",
+    drainage: "Wound drainage",
+    esr: "ESR",
+    crp: "CRP",
+    culture: "Culture",
+    infectionNotes: "Infection-related notes",
+    clinicalComments: "Clinical comments"
+  };
+
+  function panEvidenceText(value) {
+    if (value === null || value === undefined) return "";
+    return String(value).trim();
+  }
+
+  function panEvidenceIsMissing(value) {
+    const v = panEvidenceText(value).toLowerCase();
+    return !v || v === "not assessed" || v === "not_assessed" ||
+      v === "unknown" || v === "n/a" || v === "na";
+  }
+
+  function panEvidenceIsNegated(text, matchIndex) {
+    const before = text.slice(Math.max(0, matchIndex - 35), matchIndex).toLowerCase();
+    return /no\s+$|not\s+$|negative\s+for\s+$|without\s+$|absent\s+$|denies\s+$/.test(before);
+  }
+
+  function panEvidenceAdd(list, item) {
+    if (!list.includes(item)) list.push(item);
+  }
+
+  function panEvidenceCollectStructured(data) {
+    const output = [];
+
+    const groups = data.panStructured || {};
+    ["exam", "imaging"].forEach(group => {
+      (groups[group] || []).forEach(item => {
+        if (!item || !item.label) return;
+
+        const status = String(item.status || "not_assessed").toLowerCase();
+        const detail = panEvidenceText(item.detail);
+        const label = String(item.label);
+
+        if (status === "abnormal") {
+          output.push({
+            text: label + (detail ? ": " + detail : ""),
+            kind: "abnormal",
+            source: group
+          });
+        } else if (status === "normal") {
+          output.push({
+            text: label + (detail ? ": " + detail : ""),
+            kind: "normal",
+            source: group
+          });
+        } else {
+          output.push({
+            text: label,
+            kind: "missing",
+            source: group
+          });
+        }
+      });
+    });
+
+    return output;
+  }
+
+  function panEvidenceFindDiagnosisProfile(diagnosis) {
+    return PAN_EVIDENCE_PROFILES.find(p => p.match.test(diagnosis));
+  }
+
+  function panEvidenceEvaluateRule(rule, data) {
+    const found = [];
+
+    rule.fields.forEach(field => {
+      const value = panEvidenceText(data[field]);
+      if (!value) return;
+
+      const match = rule.re.exec(value);
+      if (!match) return;
+
+      if (panEvidenceIsNegated(value, match.index)) {
+        found.push({ type: "against", text: PAN_EVIDENCE_FIELD_LABELS[field] + ": " + value });
+      } else {
+        found.push({ type: "support", text: rule.label + " (" + PAN_EVIDENCE_FIELD_LABELS[field] + ")" });
+      }
+    });
+
+    return found;
+  }
+
+  function panEvidenceEvaluateStructured(profile, structured) {
+    const support = [];
+    const against = [];
+
+    structured.forEach(item => {
+      profile.support.forEach(rule => {
+        if (rule.re.test(item.text)) {
+          if (item.kind === "normal") {
+            against.push(item.text + " (documented normal)");
+          } else if (item.kind === "abnormal") {
+            support.push(item.text + " (documented abnormal)");
+          }
+        }
+      });
+
+      profile.against.forEach(rule => {
+        if (rule.re.test(item.text)) {
+          if (item.kind === "normal") {
+            against.push(item.text + " (documented normal)");
+          } else if (item.kind === "abnormal") {
+            support.push(item.text + " (documented abnormal)");
+          }
+        }
+      });
+    });
+
+    return { support, against };
+  }
+
+  function panEvidenceBuildForDiagnosis(diagnosis, data) {
+    const profile = panEvidenceFindDiagnosisProfile(diagnosis);
+
+    const result = {
+      diagnosis,
+      support: [],
+      against: [],
+      missing: [],
+      status: "Insufficient information"
+    };
+
+    if (!profile) {
+      result.missing.push("No specific evidence rules are configured for this diagnosis yet.");
+      return result;
+    }
+
+    profile.support.forEach(rule => {
+      panEvidenceEvaluateRule(rule, data).forEach(item => {
+        panEvidenceAdd(item.type === "support" ? result.support : result.against, item.text);
+      });
+    });
+
+    profile.against.forEach(rule => {
+      panEvidenceEvaluateRule(rule, data).forEach(item => {
+        panEvidenceAdd(item.type === "support" ? result.support : result.against, item.text);
+      });
+    });
+
+    const structured = panEvidenceEvaluateStructured(
+      profile,
+      panEvidenceCollectStructured(data)
+    );
+
+    structured.support.forEach(x => panEvidenceAdd(result.support, x));
+    structured.against.forEach(x => panEvidenceAdd(result.against, x));
+
+    profile.missing.forEach(field => {
+      if (panEvidenceIsMissing(data[field])) {
+        panEvidenceAdd(result.missing, PAN_EVIDENCE_FIELD_LABELS[field] || field);
+      }
+    });
+
+    if (result.support.length && result.against.length) {
+      result.status = "Conflicting evidence";
+    } else if (result.support.length) {
+      result.status = "Evidence present - not diagnostic";
+    } else if (result.against.length) {
+      result.status = "Some evidence against - not excluded";
+    }
+
+    if (!result.support.length && !result.against.length) {
+      result.status = "Insufficient information";
+    }
+
+    return result;
+  }
+
+  function panEvidenceEscape(value) {
+    if (typeof panEscape === "function") return panEscape(value);
+    return String(value).replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;",
+      '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  function panEvidenceRender() {
+    const data = PAN_STATE.lastAnalysis && PAN_STATE.lastAnalysis.data;
+    const target = document.getElementById("diagnosticSummary");
+
+    if (!data || !target) return;
+
+    const diagnoses = data.selectedDiagnoses && data.selectedDiagnoses.length
+      ? data.selectedDiagnoses
+      : (PAN_DIAGNOSES[data.joint] || []);
+
+    const results = diagnoses.map(d =>
+      panEvidenceBuildForDiagnosis(d, data)
+    );
+
+    const html = `
+      <section class="pan-evidence-engine">
+        <h3>Diagnostic Evidence Review</h3>
+        <p class="pan-evidence-warning">
+          Evidence mapping is decision support only. It does not establish
+          or exclude a diagnosis. Missing data are not negative findings.
+        </p>
+
+        ${results.map(r => `
+          <article class="pan-evidence-card">
+            <h4>${panEvidenceEscape(r.diagnosis)}</h4>
+            <div class="pan-evidence-status">${panEvidenceEscape(r.status)}</div>
+
+            <div class="pan-evidence-columns">
+              <div>
+                <strong>Supporting Evidence</strong>
+                ${r.support.length
+                  ? `<ul>${r.support.map(x => `<li>${panEvidenceEscape(x)}</li>`).join("")}</ul>`
+                  : `<p class="pan-evidence-empty">No supporting evidence documented.</p>`}
+              </div>
+
+              <div>
+                <strong>Evidence Against</strong>
+                ${r.against.length
+                  ? `<ul>${r.against.map(x => `<li>${panEvidenceEscape(x)}</li>`).join("")}</ul>`
+                  : `<p class="pan-evidence-empty">No evidence against documented.</p>`}
+              </div>
+
+              <div>
+                <strong>Missing Information</strong>
+                ${r.missing.length
+                  ? `<ul>${r.missing.map(x => `<li>${panEvidenceEscape(x)}</li>`).join("")}</ul>`
+                  : `<p class="pan-evidence-empty">No configured missing fields identified.</p>`}
+              </div>
+            </div>
+          </article>
+        `).join("")}
+      </section>
+    `;
+
+    const old = target.querySelector(".pan-evidence-engine");
+    if (old) old.remove();
+    target.insertAdjacentHTML("beforeend", html);
+  }
+
+  // Preserve the existing analysis function.
+  const panPreviousAnalyze = window.panAnalyze;
+  if (typeof panPreviousAnalyze === "function") {
+    window.panAnalyze = function () {
+      const result = panPreviousAnalyze.apply(this, arguments);
+      panEvidenceRender();
+      return result;
+    };
+  }
+
+  // Add evidence review to the final report.
+  const panPreviousBuildReport = window.panBuildReport;
+  if (typeof panPreviousBuildReport === "function") {
+    window.panBuildReport = function () {
+      const result = panPreviousBuildReport.apply(this, arguments);
+
+      const data = PAN_STATE.lastAnalysis && PAN_STATE.lastAnalysis.data;
+      const report = document.getElementById("finalReport");
+
+      if (!data || !report) return result;
+
+      const diagnoses = data.selectedDiagnoses && data.selectedDiagnoses.length
+        ? data.selectedDiagnoses
+        : (PAN_DIAGNOSES[data.joint] || []);
+
+      const evidence = diagnoses.map(d =>
+        panEvidenceBuildForDiagnosis(d, data)
+      );
+
+      const section = document.createElement("section");
+      section.className = "pan-evidence-report";
+      section.innerHTML = `
+        <h3>Diagnostic Evidence Review</h3>
+        <p>Decision-support output only. Missing data are not negative findings.</p>
+        ${evidence.map(r => `
+          <div>
+            <h4>${panEvidenceEscape(r.diagnosis)}</h4>
+            <p><strong>Status:</strong> ${panEvidenceEscape(r.status)}</p>
+            <p><strong>Supporting:</strong> ${panEvidenceEscape(r.support.join("; ") || "None documented")}</p>
+            <p><strong>Against:</strong> ${panEvidenceEscape(r.against.join("; ") || "None documented")}</p>
+            <p><strong>Missing:</strong> ${panEvidenceEscape(r.missing.join("; ") || "None identified by configured rules")}</p>
+          </div>
+        `).join("")}
+      `;
+
+      report.appendChild(section);
+      return result;
+    };
+  }
+
+  window.PAN_EVIDENCE_ENGINE = {
+    version: "1.0",
+    evaluate: panEvidenceBuildForDiagnosis,
+    render: panEvidenceRender
+  };
+
+})();
