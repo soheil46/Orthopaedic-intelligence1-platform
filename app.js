@@ -957,3 +957,155 @@ function panInitialize() {
 // --------------------------------------------
 
 document.addEventListener("DOMContentLoaded", panInitialize);
+
+// ============================================
+// PAN QUICK SELECTION + SPEECH TO TEXT
+// Add this block at the END of the existing app.js
+// ============================================
+
+(function () {
+  "use strict";
+
+  function panQuickVoiceInit() {
+    // Quick selection buttons
+    document.querySelectorAll(".quick-option").forEach(function (button) {
+      if (button.dataset.panReady === "1") return;
+      button.dataset.panReady = "1";
+
+      button.addEventListener("click", function () {
+        const targetId = button.dataset.target;
+        const value = button.dataset.value;
+        const field = document.getElementById(targetId);
+
+        if (!field || !value) return;
+
+        let items = field.value
+          .split(";")
+          .map(function (item) { return item.trim(); })
+          .filter(Boolean);
+
+        const existingIndex = items.indexOf(value);
+
+        if (existingIndex >= 0) {
+          items.splice(existingIndex, 1);
+          button.classList.remove("selected");
+        } else {
+          items.push(value);
+          button.classList.add("selected");
+        }
+
+        field.value = items.join("; ");
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+        field.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    });
+
+    // Speech recognition support
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    document.querySelectorAll(".voice-btn").forEach(function (button) {
+      if (button.dataset.panReady === "1") return;
+      button.dataset.panReady = "1";
+
+      // Add language selector beside each voice button
+      const languageSelect = document.createElement("select");
+      languageSelect.className = "voice-language";
+      languageSelect.setAttribute("aria-label", "Dictation language");
+
+      languageSelect.innerHTML =
+        '<option value="fa-IR">فارسی</option>' +
+        '<option value="en-US" selected>English</option>';
+
+      button.parentNode.insertBefore(languageSelect, button);
+
+      const status = document.createElement("span");
+      status.className = "voice-status";
+      status.setAttribute("aria-live", "polite");
+      button.insertAdjacentElement("afterend", status);
+
+      if (!SpeechRecognition) {
+        button.disabled = true;
+        status.textContent =
+          "Speech recognition is not supported by this browser.";
+        return;
+      }
+
+      button.addEventListener("click", function () {
+        const targetId = button.dataset.voiceTarget;
+        const field = document.getElementById(targetId);
+
+        if (!field) {
+          status.textContent = "Target field not found.";
+          return;
+        }
+
+        const recognition = new SpeechRecognition();
+
+        recognition.lang = languageSelect.value;
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        button.disabled = true;
+        button.classList.add("recording");
+        button.textContent = "Listening...";
+        status.textContent = "Speak now.";
+
+        recognition.onresult = function (event) {
+          const transcript = event.results[0][0].transcript.trim();
+
+          if (transcript) {
+            const previousText = field.value.trim();
+            field.value = previousText
+              ? previousText + " " + transcript
+              : transcript;
+
+            field.dispatchEvent(
+              new Event("input", { bubbles: true })
+            );
+            field.dispatchEvent(
+              new Event("change", { bubbles: true })
+            );
+
+            status.textContent = "Dictation added.";
+          }
+        };
+
+        recognition.onerror = function (event) {
+          const messages = {
+            "not-allowed": "Microphone permission denied.",
+            "no-speech": "No speech detected. Try again.",
+            "audio-capture": "Microphone not available.",
+            "network": "Speech service network error.",
+            "language-not-supported": "Selected language is not supported."
+          };
+
+          status.textContent =
+            messages[event.error] || "Dictation error: " + event.error;
+        };
+
+        recognition.onend = function () {
+          button.disabled = false;
+          button.classList.remove("recording");
+          button.textContent = "🎤 Dictate";
+        };
+
+        try {
+          recognition.start();
+        } catch (error) {
+          button.disabled = false;
+          button.classList.remove("recording");
+          button.textContent = "🎤 Dictate";
+          status.textContent = "Could not start microphone. Try again.";
+        }
+      });
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", panQuickVoiceInit);
+  } else {
+    panQuickVoiceInit();
+  }
+})();
