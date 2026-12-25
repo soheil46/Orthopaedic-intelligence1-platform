@@ -178,3 +178,224 @@
               placeholder="Start-up pain, rest pain, night pain, stairs, giving way..."></textarea>
           </label>
         </section>
+        <section class="form-section">
+          <h3>4. Clinical Assessment</h3>
+
+          <label class="full-field">
+            Physical examination
+            <textarea id="physicalExam" rows="4"
+              placeholder="ROM, stability, swelling, warmth, wound, neurovascular status..."></textarea>
+          </label>
+
+          <label class="full-field">
+            Relevant medical and surgical history
+            <textarea id="medicalHistory" rows="3"
+              placeholder="Previous infection, antibiotics, immunosuppression, comorbidities, previous surgery..."></textarea>
+          </label>
+
+          <label class="full-field">
+            Red flags
+            <textarea id="redFlags" rows="2"
+              placeholder="Sepsis, sinus tract, acute fracture, dislocation, rapidly progressive symptoms..."></textarea>
+          </label>
+        </section>
+
+        <section class="form-section">
+          <h3>5. Infection Screening</h3>
+
+          <div class="form-grid">
+            <label>
+              Fever
+              <select id="fever">
+                <option value="">Unknown</option>
+                <option value="Yes">Yes</option>
+                <option value="No">No</option>
+              </select>
+            </label>
+
+            <label>
+              Wound drainage / sinus tract
+              <select id="drainage">
+                <option value="">Unknown</option>
+                <option value="Yes">Yes</option>
+                <option value="No">No</option>
+              </select>
+            </label>
+
+            <label>
+              ESR (mm/h)
+              <input id="esr" type="number" min="0" step="any">
+            </label>
+
+            <label>
+              CRP (mg/L)
+              <input id="crp" type="number" min="0" step="any">
+            </label>
+
+            <label>
+              Synovial WBC (/µL)
+              <input id="synovialWbc" type="number" min="0" step="any">
+            </label>
+
+            <label>
+              Synovial PMN (%)
+              <input id="synovialPmn" type="number" min="0" max="100" step="any">
+            </label>
+
+            <label>
+              Culture result
+              <select id="culture">
+                <option value="">Not available</option>
+                <option value="Positive">Positive</option>
+                <option value="Negative">Negative</option>
+                <option value="Pending">Pending</option>
+              </select>
+            </label>
+
+            <label>
+              Alpha-defensin
+              <select id="alphaDefensin">
+                <option value="">Not available</option>
+                <option value="Positive">Positive</option>
+                <option value="Negative">Negative</option>
+                <option value="Indeterminate">Indeterminate</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="full-field">
+            Additional infection-related information
+            <textarea id="infectionNotes" rows="3"
+              placeholder="Antibiotic exposure, aspiration details, organism, number of positive cultures, incubation duration..."></textarea>
+          </label>
+        </section>
+
+        <section class="form-section">
+          <h3>6. Imaging & Other Investigations</h3>
+
+          <label class="full-field">
+            Radiographic findings
+            <textarea id="imaging" rows="4"
+              placeholder="AP, lateral, skyline, component position, radiolucent lines, osteolysis, fracture..."></textarea>
+          </label>
+
+          <label class="full-field">
+            Additional investigations
+            <textarea id="additionalTests" rows="3"
+              placeholder="CT, ultrasound, nuclear imaging, aspiration, stress views..."></textarea>
+          </label>
+        </section>
+
+        <section class="form-section">
+          <h3>7. Clinical Differential Diagnosis</h3>
+          <p class="section-hint">
+            Select all diagnoses that should be considered.
+            Unselected or missing information must not be interpreted
+            as a negative finding.
+          </p>
+
+          <div id="diagnosisOptions" class="diagnosis-grid"></div>
+        </section>
+
+        <section class="form-section">
+          <h3>8. Clinical Synthesis</h3>
+
+          <label class="full-field">
+            Additional clinical comments
+            <textarea id="clinicalComments" rows="4"
+              placeholder="Relevant findings, diagnostic uncertainty, clinical reasoning..."></textarea>
+          </label>
+
+          <div class="action-row">
+            <button id="analyzeBtn" class="button primary" type="button">
+              Analyze Clinical Data
+            </button>
+            <button id="clearBtn" class="button secondary" type="button">
+              Clear Assessment
+            </button>
+          </div>
+        </section>
+
+      </form>
+    </section>
+
+    <section id="resultsPanel" class="results-panel hidden">
+      <div class="panel-heading">
+        <div>
+          <span class="eyebrow">CLINICAL DECISION SUPPORT</span>
+          <h2>Clinical Analysis</h2>
+        </div>
+        <span id="resultStatus" class="status-label">
+          Assessment
+        </span>
+      </div>
+
+      <div id="redFlagResults"></div>
+
+      <div class="result-section">
+        <h3>Diagnostic Summary</h3>
+        <div id="diagnosticSummary"></div>
+      </div>
+
+      <div class="result-section">
+        <h3>Differential Diagnosis</h3>
+        <div id="differentialResults"></div>
+      </div>
+
+      <div class="result-section">
+        <h3>Periprosthetic Joint Infection Assessment</h3>
+        <div id="pjiResults"></div>
+      </div>
+
+      <div class="result-section">
+        <h3>Missing Information</h3>
+        <div id="missingResults"></div>
+      </div>
+
+      <div class="result-section">
+        <h3>Recommended Next Steps</h3>
+        <div id="nextSteps"></div>
+      </div>
+
+      <div class="result-section">
+        <h3>Clinical Decision & Treatment Planning</h3>
+        <div id="treatmentResults"></div>
+      </div>
+
+      <div class="result-section">
+        <h3>Surgeon's Final Assessment</h3>
+        <textarea id="surgeonAssessment" rows="4"
+          placeholder="Final clinical interpretation and decision..."></textarea>
+      </div>
+
+      <div class="action-row">
+        <button id="reportEnBtn" class="button primary" type="button">
+          Generate English Report
+        </button>
+        <button id="reportFaBtn" class="button secondary" type="button">
+          تولید گزارش فارسی
+        </button>
+        <button id="printBtn" class="button secondary" type="button">
+          Print / Save PDF
+        </button>
+      </div>
+
+      <div id="finalReport" class="final-report hidden"></div>
+
+      <p class="medical-disclaimer">
+        This tool is intended for physician-supervised clinical
+        decision support. It does not replace clinical judgment,
+        validated diagnostic criteria, or specialist consultation.
+      </p>
+    </section>
+
+    <footer class="app-footer">
+      <p>Painful Arthroplasty Navigator | PAN MVP</p>
+      <p>AI-assisted design by Dr. Soheil Mehdipoor</p>
+    </footer>
+
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
